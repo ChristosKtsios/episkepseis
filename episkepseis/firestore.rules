@@ -1,0 +1,174 @@
+rules_version = '2';
+
+// Κανόνες ασφαλείας — Φύλλο επισκέψεων (πολλές εταιρείες)
+// - Κάθε εταιρεία έχει έναν κωδικό. Οι υπάλληλοι γράφονται μόνοι τους με αυτόν, χωρίς έγκριση.
+// - Κάθε εταιρεία βλέπει ΜΟΝΟ τα δικά της δεδομένα.
+// - Ο ιδιοκτήτης (role 'owner') φτιάχνει εταιρείες/κωδικούς και τις ενεργοποιεί/απενεργοποιεί.
+//   Ανενεργή εταιρεία = κλειδωμένη, τα δεδομένα της ΔΕΝ σβήνονται.
+// - ΤΙΠΟΤΑ δεν διαγράφεται οριστικά. «Διαγραφή» = σημάδι deleted=true, που αναιρείται.
+// - Κάθε αποθήκευση γράφει και αμετάβλητο αντίγραφο στο visits/{id}/history.
+// - Μια γραμμή μπορεί να έχει 0 επισκέψεις (πολυκατοικία που καταχωρίστηκε μονομιάς).
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function signedIn() { return request.auth != null; }
+    function myPath() { return /databases/$(database)/documents/users/$(request.auth.uid); }
+    function hasProfile() { return signedIn() && exists(myPath()); }
+    function me() { return get(myPath()).data; }
+    function myCompany() { return me().company; }
+    function companyPath(cid) { return /databases/$(database)/documents/companies/$(cid); }
+    function companyActive(cid) { return cid is string && cid.size() > 0 && exists(companyPath(cid)) && get(companyPath(cid)).data.active == true; }
+    function isOwner() { return hasProfile() && me().status == 'active' && me().role == 'owner'; }
+    function active() { return hasProfile() && me().status == 'active' && companyActive(myCompany()); }
+    function isAdmin() { return active() && me().role in ['admin', 'owner']; }
+    function str(v, min, max) { return v is string && v.size() >= min && v.size() <= max; }
+    // Ο κωδικός code οδηγεί στην εταιρεία cid και αυτή είναι ενεργή.
+    function validCode(code, cid) {
+      return str(code, 4, 20)
+        && exists(/databases/$(database)/documents/codes/$(code))
+        && get(/databases/$(database)/documents/codes/$(code)).data.cid == cid
+        && companyActive(cid);
+    }
+
+    // ---------- Εταιρείες (μόνο ο ιδιοκτήτης τις αλλάζει) ----------
+    match /companies/{cid} {
+      allow read: if isOwner() || (hasProfile() && myCompany() == cid);
+      allow create, update: if isOwner()
+        && request.resource.data.keys().hasOnly(['name', 'active', 'code', 'created'])
+        && str(request.resource.data.name, 1, 80)
+        && request.resource.data.active is bool;
+      allow delete: if false;
+    }
+
+    // ---------- Κωδικοί εταιρειών ----------
+    // Ένας κωδικός διαβάζεται μόνο αν τον ξέρεις ήδη (get), για να ελεγχθεί στην εγγραφή.
+    match /codes/{code} {
+      allow get: if true;
+      allow list: if isOwner();
+      allow create: if isOwner() && request.resource.data.keys().hasOnly(['cid']) && exists(companyPath(request.resource.data.cid));
+      allow update, delete: if false;
+    }
+
+    // ---------- Χρήστες ----------
+    match /users/{uid} {
+      allow read: if signedIn() && (request.auth.uid == uid || isOwner()
+        || (isAdmin() && resource.data.company == myCompany()));
+
+      // Εγγραφή: μόνο το δικό του προφίλ, ως ενεργός υπάλληλος (ποτέ διαχειριστής/ιδιοκτήτης),
+      // με έγκυρο κωδικό εταιρείας ή χωρίς εταιρεία (τότε δεν βλέπει/γράφει τίποτα μέχρι να βάλει κωδικό).
+      allow create: if signedIn() && request.auth.uid == uid
+        && request.resource.data.keys().hasOnly(['name', 'email', 'role', 'status', 'company', 'code', 'created'])
+        && str(request.resource.data.name, 2, 80)
+        && str(request.resource.data.email, 3, 200)
+        && request.resource.data.role == 'worker'
+        && request.resource.data.status == 'active'
+        && request.resource.data.created == request.time
+        && ((request.resource.data.company == '' && request.resource.data.code == '')
+            || validCode(request.resource.data.code, request.resource.data.company));
+
+      allow update: if (
+          // αλλαγή ονόματος
+          signedIn() && request.auth.uid == uid
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['name'])
+          && str(request.resource.data.name, 2, 80)
+        ) || (
+          // διαγραφή λογαριασμού (ανωνυμοποίηση προφίλ — οι καταγραφές μένουν)
+          signedIn() && request.auth.uid == uid
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['name', 'email', 'status'])
+          && request.resource.data.status == 'deleted'
+          && str(request.resource.data.name, 2, 80)
+          && request.resource.data.email == ''
+        ) || (
+          // μπαίνει σε εταιρεία με κωδικό, μόνο αν δεν ανήκει ήδη κάπου
+          signedIn() && request.auth.uid == uid
+          && resource.data.get('company', '') == ''
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['company', 'code'])
+          && validCode(request.resource.data.code, request.resource.data.company)
+        ) || (
+          // ο ιδιοκτήτης αλλάζει τη δική του εταιρεία
+          isOwner() && request.auth.uid == uid
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['company', 'code'])
+          && (request.resource.data.company == '' || exists(companyPath(request.resource.data.company)))
+        ) || (
+          // διαχειριστής εταιρείας: ρόλο/κατάσταση ΑΛΛΩΝ της ΙΔΙΑΣ εταιρείας (όχι ιδιοκτήτη)
+          isAdmin() && request.auth.uid != uid
+          && resource.data.company == myCompany()
+          && resource.data.role != 'owner'
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['role', 'status'])
+          && request.resource.data.role in ['worker', 'admin']
+          && resource.data.status in ['active', 'blocked']
+          && request.resource.data.status in ['active', 'blocked']
+        ) || (
+          // ιδιοκτήτης: ρόλο/κατάσταση οποιουδήποτε άλλου
+          isOwner() && request.auth.uid != uid
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['role', 'status'])
+          && request.resource.data.role in ['worker', 'admin', 'owner']
+          && resource.data.status in ['active', 'blocked']
+          && request.resource.data.status in ['active', 'blocked']
+        );
+
+      allow delete: if false;
+    }
+
+    // ---------- Καταγραφές σπιτιών ----------
+    match /visits/{vid} {
+      function valid(d) {
+        return d.keys().hasAll(['uid', 'company', 'worker', 'date', 'area', 'street', 'num', 'unit',
+                                'visits', 'notes', 'deleted', 'rev', 'created', 'updated'])
+          && d.keys().hasOnly(['uid', 'company', 'worker', 'date', 'area', 'street', 'num', 'unit',
+                               'visits', 'notes', 'deleted', 'rev', 'created', 'updated', 'clientCreated', 'again'])
+          && str(d.date, 10, 10)
+          && str(d.street, 1, 120)
+          && str(d.num, 1, 20)
+          && str(d.unit, 0, 60)
+          && str(d.area, 0, 80)
+          && str(d.worker, 0, 80)
+          && str(d.notes, 0, 1000)
+          && d.visits is list && d.visits.size() <= 4
+          && (!('again' in d) || str(d.again, 0, 20))
+          && d.deleted is bool
+          && d.rev is int
+          && d.updated == request.time;
+      }
+
+      allow read: if isOwner() || (active() && resource.data.company == myCompany());
+
+      allow create: if active()
+        && valid(request.resource.data)
+        && request.resource.data.uid == request.auth.uid
+        && request.resource.data.company == myCompany()
+        && request.resource.data.deleted == false
+        && request.resource.data.created == request.time;
+
+      // Αλλάζει ο δημιουργός ή διαχειριστής της ίδιας εταιρείας. Δημιουργός, εταιρεία, ώρα δημιουργίας: σταθερά.
+      allow update: if active()
+        && resource.data.company == myCompany()
+        && (resource.data.uid == request.auth.uid || isAdmin())
+        && valid(request.resource.data)
+        && request.resource.data.uid == resource.data.uid
+        && request.resource.data.company == resource.data.company
+        && request.resource.data.created == resource.data.created;
+
+      allow delete: if false;
+
+      // Αμετάβλητο ιστορικό: μόνο προσθήκη. Δεκτό από κάθε συνδεδεμένο χρήστη με προφίλ,
+      // ώστε να μένει ίχνος ακόμα κι αν η κύρια αποθήκευση απορριφθεί.
+      match /history/{hid} {
+        allow read: if isOwner() || (signedIn() && resource.data.by == request.auth.uid)
+          || (isAdmin() && get(/databases/$(database)/documents/visits/$(vid)).data.company == myCompany());
+        allow create: if hasProfile()
+          && request.resource.data.keys().hasOnly(['by', 'at', 'action', 'data'])
+          && request.resource.data.by == request.auth.uid
+          && request.resource.data.at == request.time
+          && request.resource.data.action in ['create', 'update', 'delete', 'restore']
+          && request.resource.data.data is map;
+        allow update, delete: if false;
+      }
+    }
+
+    match /{path=**} {
+      allow read, write: if false;
+    }
+  }
+}

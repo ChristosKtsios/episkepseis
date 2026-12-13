@@ -1,0 +1,324 @@
+<!DOCTYPE html>
+<html lang="el">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Φύλλο επισκέψεων</title>
+<meta name="theme-color" content="#2340c8">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Επισκέψεις">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#f4f5f7,#0f1320);--paper:light-dark(#fff,#171c2c);--ink:light-dark(#14213d,#e7eaf3);--mute:light-dark(#5d6680,#9aa3bd);--rule:light-dark(#dfe3ec,#2a3147);--pen:light-dark(#2340c8,#8ea2ff);--penbg:light-dark(#eaeefc,#1f2747);
+--sale:light-dark(#15803d,#4ade80);--int:light-dark(#0e7490,#22d3ee);--cust:light-dark(#4f46e5,#a5b4fc);--oth:light-dark(#9333ea,#d8b4fe);--no:light-dark(#c2261b,#ff7b70);--cl:light-dark(#b45309,#fbbf24);--ag:light-dark(#2563eb,#93c5fd);--na:light-dark(#6b7280,#9ca3af)}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;overflow-x:clip;padding-bottom:env(safe-area-inset-bottom)}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:3px solid var(--pen);outline-offset:2px}
+[hidden]{display:none!important}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+header{background:#2340c8;color:#fff;padding:calc(12px + env(safe-area-inset-top)) max(4vw,16px) 12px}
+.hd{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;max-width:1240px;margin:auto}
+h1{font-size:clamp(22px,5vw,30px);line-height:1.1;margin:0}
+.hd .r{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.hbtn{min-height:40px;border:0;border-radius:10px;padding:4px 12px;background:rgba(255,255,255,.16);color:#fff;font-size:15px}
+.hbtn[aria-pressed=true]{background:#fff;color:#2340c8;font-weight:700}
+.sync{max-width:1240px;margin:8px auto 0;font-size:14px;display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.sync b{font-weight:600}
+.warn{background:#fff3cd;color:#5c3d00;border-radius:10px;padding:8px 12px;font-size:14px;margin:8px auto 0;max-width:1240px}
+.err{background:#fde2e0;color:#7a1610}
+main{max-width:1240px;margin:auto;padding:16px max(4vw,16px) 60px;display:grid;gap:18px}
+@media(min-width:900px){#worker{grid-template-columns:400px minmax(0,1fr);align-items:start}#form{position:sticky;top:12px}}
+.card{background:var(--paper);border:1px solid var(--rule);border-radius:16px;padding:16px}
+h2{font-size:20px;margin:0 0 12px;line-height:1.2}
+.f{display:block;font-size:14px;color:var(--mute);margin:12px 0 4px}
+.in{width:100%;min-height:46px;border:1px solid var(--rule);border-radius:10px;padding:10px 12px;background:var(--paper);font-size:16px}
+.row2{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr);gap:8px}
+.row3{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{min-height:40px;padding:6px 12px;border-radius:999px;border:1px solid var(--rule);background:var(--paper);font-size:15px}
+.chip[aria-pressed=true]{background:var(--penbg);border-color:var(--pen);color:var(--pen);font-weight:600}
+.res{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+.rb{min-height:50px;border-radius:12px;border:2px solid var(--rule);background:var(--paper);font-weight:600;font-size:15px;display:flex;align-items:center;gap:8px;padding:6px 10px;text-align:start}
+.rb i{width:12px;height:12px;border-radius:50%;flex:none}
+.rb[aria-pressed=true]{border-color:var(--pen);background:var(--penbg)}
+.save{width:100%;min-height:54px;margin-top:16px;border:0;border-radius:12px;background:#2340c8;color:#fff;font-weight:700;font-size:17px}
+.save:disabled{opacity:.45;cursor:default}
+.hint{font-size:13px;color:var(--mute);margin:8px 0 0}
+.ghost{min-height:44px;border:1px solid var(--rule);border-radius:10px;background:var(--paper);padding:6px 14px;font-weight:600}
+.link{border:0;background:none;color:var(--pen);text-decoration:underline;padding:6px 0;min-height:40px}
+.bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:12px}
+.bar .in{flex:1 1 160px;min-height:44px}
+.tabs{display:flex;gap:4px;background:var(--bg);border-radius:12px;padding:4px;flex-wrap:wrap}
+.tab{min-height:38px;border:0;border-radius:9px;padding:4px 12px;background:none;font-size:15px;color:var(--mute)}
+.tab[aria-pressed=true]{background:var(--paper);color:var(--ink);font-weight:600;box-shadow:0 1px 2px rgba(0,0,0,.12)}
+.tally{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:14px;color:var(--mute);margin:0 0 10px}
+.tally b{color:var(--ink);font-variant-numeric:tabular-nums}
+.lst{list-style:none;margin:0;padding:0;border-top:1px solid var(--rule)}
+.it{display:grid;grid-template-columns:34px minmax(0,1fr) auto;gap:4px 10px;padding:12px 4px;border-bottom:1px solid var(--rule);cursor:pointer;align-items:center}
+.it:hover{background:var(--bg)}
+.n{color:var(--mute);font-size:13px;font-variant-numeric:tabular-nums;text-align:right}
+.ad{font-weight:600;overflow-wrap:anywhere}
+.ad small{font-weight:400;color:var(--mute);margin-inline-start:6px}
+.sub{grid-column:2/-1;font-size:14px;color:var(--mute);overflow-wrap:anywhere}
+.dots{display:flex;gap:5px}
+.dot{width:26px;height:26px;border-radius:50%;border:1.5px dashed var(--rule);display:grid;place-items:center;font-size:11px;font-weight:700;color:#fff}
+.dot.f{border:0}
+.pend{font-size:12px;color:var(--cl);font-weight:600}
+.when{font-weight:700;color:var(--ag);white-space:nowrap}
+tr.pick{cursor:pointer}tr.pick:hover,tr.pick.on{background:var(--penbg)}
+.dayhead{list-style:none;padding:14px 4px 4px;font-weight:700;font-size:14px;color:var(--mute);border-bottom:1px solid var(--rule)}
+.vsel{min-height:40px;padding:6px 8px;font-size:15px}
+.vrow{grid-template-columns:40px minmax(0,1fr) auto!important}
+summary{cursor:pointer;min-height:40px;padding-top:8px;color:var(--pen);font-weight:600}
+.mode{margin:-4px 0 6px}
+.empty{padding:40px 10px;text-align:center;color:var(--mute)}
+.c-sale{background:var(--sale)}.c-int{background:var(--int)}.c-cust{background:var(--cust)}.c-oth{background:var(--oth)}.c-no{background:var(--no)}.c-cl{background:var(--cl)}.c-ag{background:var(--ag)}.c-na{background:var(--na)}
+.t-sale{color:var(--sale)}.t-int{color:var(--int)}.t-cust{color:var(--cust)}.t-oth{color:var(--oth)}.t-no{color:var(--no)}.t-cl{color:var(--cl)}.t-ag{color:var(--ag)}.t-na{color:var(--na)}
+.auth{max-width:420px;margin:6vh auto;padding:0 16px}
+.auth .card{padding:22px}
+.msg{font-size:14px;margin:10px 0 0;min-height:1.5em}
+.msg.bad{color:var(--no)}
+code{font:600 15px ui-monospace,Menlo,monospace;background:var(--penbg);color:var(--pen);padding:2px 6px;border-radius:6px}.msg.good{color:var(--sale)}
+table{width:100%;border-collapse:collapse;font-size:15px}
+th,td{padding:8px 6px;border-bottom:1px solid var(--rule);text-align:left}
+th{font-size:13px;color:var(--mute);font-weight:600}
+td.num,th.num{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.scroll{overflow-x:auto}
+.ov{position:fixed;inset:0;background:rgba(10,15,30,.5);display:none;align-items:flex-end;justify-content:center;z-index:9;padding:10px}
+.ov.on{display:flex}
+.sh{background:var(--paper);border-radius:18px;width:min(520px,100%);max-height:92vh;overflow:auto;padding:18px}
+.vrow{display:grid;grid-template-columns:76px minmax(0,1fr) auto;gap:8px;align-items:center;padding:8px 0;border-bottom:1px solid var(--rule);font-size:15px}
+.acts{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}
+.acts .save{flex:1 1 140px;margin:0}
+.del{min-height:54px;border:1px solid var(--no);color:var(--no);background:none;border-radius:12px;padding:0 14px;font-weight:600}
+@media(min-width:600px){.ov{align-items:center}}
+@media(max-width:600px){.stack thead{display:none}.stack tr{display:grid;padding-block:8px;border-bottom:1px solid var(--rule)}.stack td{border:0;padding:2px 0;display:flex;justify-content:space-between;gap:10px}.stack td::before{content:attr(data-l);color:var(--mute);font-size:13px}}
+</style>
+</head>
+<body>
+
+<!-- Φόρτωση -->
+<div id="boot" class="auth"><div class="card"><h2>Φύλλο επισκέψεων</h2><p class="hint">Φόρτωση…</p></div></div>
+
+<!-- Σύνδεση / Εγγραφή -->
+<div id="authView" class="auth" hidden>
+  <div class="card">
+    <h2 id="authTitle">Σύνδεση</h2>
+    <form id="authForm" novalidate>
+      <div id="nameWrap" hidden><label class="f" for="aName">Ονοματεπώνυμο</label><input class="in" id="aName" autocomplete="name" maxlength="80"></div>
+      <div id="codeWrap" hidden><label class="f" for="aCode">Κωδικός εταιρείας</label><input class="in" id="aCode" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="π.χ. ALFA-2731" maxlength="20"><p class="hint" style="margin-top:4px">Σου τον δίνει ο υπεύθυνός σου.</p></div>
+      <label class="f" for="aEmail">Email</label><input class="in" id="aEmail" type="email" autocomplete="email" inputmode="email">
+      <div id="passWrap"><label class="f" for="aPass">Κωδικός</label><input class="in" id="aPass" type="password" autocomplete="current-password" minlength="6"></div>
+      <button class="save" id="authBtn" type="submit">Σύνδεση</button>
+    </form>
+    <p class="msg" id="authMsg" role="status"></p>
+    <div class="chips" style="justify-content:space-between">
+      <button class="link" id="toSignup" type="button">Νέος λογαριασμός</button>
+      <button class="link" id="toLogin" type="button" hidden>Έχω ήδη λογαριασμό</button>
+      <button class="link" id="toReset" type="button">Ξέχασα τον κωδικό</button>
+    </div>
+  </div>
+</div>
+
+<!-- Λογαριασμός ανενεργός -->
+<div id="pendingView" class="auth" hidden>
+  <div class="card">
+    <h2 id="pendTitle">Ο λογαριασμός είναι ανενεργός</h2>
+    <p id="pendText">Επικοινώνησε με τον υπεύθυνό σου.</p>
+    <button class="ghost" id="pendOut">Αποσύνδεση</button>
+  </div>
+</div>
+
+<!-- Κωδικός εταιρείας μετά την εγγραφή -->
+<div id="joinView" class="auth" hidden>
+  <div class="card">
+    <h2>Κωδικός εταιρείας</h2>
+    <p>Για να ξεκινήσεις, γράψε τον κωδικό της εταιρείας σου. Σου τον δίνει ο υπεύθυνός σου.</p>
+    <label class="f" for="jCode">Κωδικός</label>
+    <input class="in" id="jCode" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="π.χ. ALFA-2731" maxlength="20">
+    <button class="save" id="jBtn">Συνέχεια</button>
+    <p class="msg bad" id="jMsg" role="status"></p>
+    <button class="link" id="jOut">Αποσύνδεση</button>
+  </div>
+</div>
+
+<!-- Κύρια εφαρμογή -->
+<div id="appView" hidden>
+<header>
+  <div class="hd">
+    <h1>Φύλλο επισκέψεων</h1>
+    <div class="r">
+      <button class="hbtn" id="navWork" aria-pressed="true">Καταγραφή</button>
+      <button class="hbtn" id="navHist" aria-pressed="false">Ιστορικό</button>
+      <button class="hbtn" id="navAdmin" aria-pressed="false" hidden>Διαχείριση</button>
+      <button class="hbtn" id="navOwner" aria-pressed="false" hidden>Ιδιοκτήτης</button>
+    </div>
+  </div>
+  <div class="sync"><span id="who"></span> · <b id="syncTxt">Σύνδεση…</b></div>
+  <div class="warn err" id="failBox" hidden></div>
+</header>
+
+<main id="worker">
+  <section class="card" id="form" aria-labelledby="fh">
+    <h2 id="fh">Νέο σπίτι <span style="color:var(--mute);font-weight:500;font-size:15px">· 1η επίσκεψη</span></h2>
+    <div class="row3">
+      <div><label class="f" for="day">Ημερομηνία</label><input class="in" id="day" type="date"></div>
+      <div><label class="f" for="area">Περιοχή</label><input class="in" id="area" maxlength="80" placeholder="π.χ. Καλαμαριά"></div>
+    </div>
+    <div class="tabs mode" id="modeTabs" role="group" aria-label="Τρόπος καταχώρισης">
+      <button class="tab" type="button" data-m="one" aria-pressed="true">Ένα σπίτι</button>
+      <button class="tab" type="button" data-m="bld" aria-pressed="false">Πολυκατοικία</button>
+    </div>
+    <div class="row2">
+      <div><label class="f" for="st">Οδός</label><input class="in" id="st" list="streets" maxlength="120" autocomplete="off" placeholder="Οδός"><datalist id="streets"></datalist></div>
+      <div><label class="f" for="no">Αριθμός</label><input class="in" id="no" maxlength="20" inputmode="numeric" placeholder="12"></div>
+    </div>
+    <div id="oneOnly">
+      <label class="f" for="un">Σπίτι / όροφος</label>
+      <div class="chips" id="unChips"></div>
+      <input class="in" id="un" maxlength="60" placeholder="ή γράψε π.χ. 2ος Α" style="margin-top:6px">
+      <span class="f">Αποτέλεσμα</span>
+      <div class="res" id="resBtns"></div>
+      <div id="againWrap" hidden><span class="f">Πότε να ξαναπεράσω; (προαιρετικό)</span><div class="chips" id="againF"></div></div>
+      <label class="f" for="nt">Σημειώσεις</label>
+      <div class="chips" id="noteChips" style="margin-bottom:6px"></div>
+      <textarea class="in" id="nt" rows="2" maxlength="1000" placeholder="π.χ. έχει Vodafone, λήγει σύμβαση Μάρτιο"></textarea>
+    </div>
+    <div id="bldOnly" hidden>
+      <div class="row3">
+        <div><label class="f" for="bF">Όροφοι πάνω από ισόγειο</label><select class="in" id="bF"><option>0</option><option>1</option><option>2</option><option>3</option><option selected>4</option><option>5</option><option>6</option><option>7</option><option>8</option><option>9</option><option>10</option><option>11</option><option>12</option></select></div>
+        <div><label class="f" for="bA">Διαμερίσματα ανά όροφο</label><select class="in" id="bA"><option>1</option><option>2</option><option>3</option><option>4</option><option>5</option><option>6</option></select></div>
+      </div>
+      <label class="f" style="display:flex;gap:8px;align-items:center;min-height:44px"><input type="checkbox" id="bG" checked style="width:22px;height:22px"> Με ισόγειο</label>
+      <p class="hint" id="bPrev"></p>
+    </div>
+    <button class="save" id="saveBtn" disabled>Καταχώριση</button>
+    <p class="hint" id="formHint">Η ώρα μπαίνει αυτόματα. Δουλεύει και χωρίς σήμα.</p>
+  </section>
+
+  <section class="card" aria-labelledby="lh">
+    <h2 id="lh">Καταγραφές ημέρας</h2>
+    <p class="hint" id="dayLabel" style="margin:-6px 0 12px"></p>
+    <div class="bar">
+      <input class="in" id="q" type="search" placeholder="Αναζήτηση…">
+      <div class="tabs" id="tabs">
+        <button class="tab" data-f="all" aria-pressed="true">Όλα</button>
+        <button class="tab" data-f="pend" aria-pressed="false">⏰ Να ξαναπεράσω</button>
+        <button class="tab" data-f="done" aria-pressed="false">Κλεισμένα</button>
+      </div>
+    </div>
+    <p class="tally" id="tally"></p>
+    <ul class="lst" id="list"></ul>
+    <div class="bar" style="margin:14px 0 0"><button class="ghost" id="csvDay">Εξαγωγή ημέρας (Excel)</button></div>
+  </section>
+</main>
+
+<main id="history" hidden>
+  <section class="card">
+    <h2>Όλη η δουλειά μου</h2>
+    <p class="hint" style="margin-top:0">Ό,τι έχεις καταχωρίσει μένει αποθηκευμένο, με ημερομηνία και ώρα. Πάτα μια μέρα για να τη δεις ή να συνεχίσεις.</p>
+    <div class="bar">
+      <label class="f" style="margin:0">Μήνας <input class="in" id="month" type="month" style="width:auto"></label>
+      <button class="ghost" id="csvMonth">Εξαγωγή μήνα (Excel)</button>
+    </div>
+    <p class="tally" id="hTally"></p>
+    <ul class="lst" id="days"></ul>
+  </section>
+  <section class="card">
+    <h2>Ο λογαριασμός μου</h2>
+    <p style="margin:0"><b id="accName"></b><br><span class="hint" id="accEmail"></span></p>
+    <div class="bar" style="margin-top:12px"><button class="ghost" id="outBtn">Αποσύνδεση</button></div>
+    <details style="margin-top:8px">
+      <summary class="hint" style="cursor:pointer;min-height:40px;padding-top:8px">Διαγραφή λογαριασμού</summary>
+      <p class="hint">Διαγράφεται η σύνδεσή σου και το όνομα/email σου. Οι καταγραφές σπιτιών που έκανες ανήκουν στην εταιρεία και παραμένουν, χωρίς τα στοιχεία σου.</p>
+      <label class="f" for="delPass">Για επιβεβαίωση γράψε τον κωδικό σου</label>
+      <input class="in" id="delPass" type="password" autocomplete="current-password">
+      <button class="del" id="delAcc" style="margin-top:10px;width:100%">Οριστική διαγραφή λογαριασμού</button>
+      <p class="msg bad" id="delMsg"></p>
+    </details>
+  </section>
+</main>
+
+<main id="ownerView" hidden>
+  <section class="card">
+    <h2>Νέα εταιρεία</h2>
+    <p class="hint" style="margin-top:0">Φτιάχνεται ένας κωδικός. Οι υπάλληλοι της εταιρείας τον γράφουν μία φορά στην εγγραφή.</p>
+    <div class="bar"><input class="in" id="oName" maxlength="80" placeholder="Όνομα εταιρείας"><button class="ghost" id="oCreate">Δημιουργία</button></div>
+    <p class="msg bad" id="oMsg" role="status"></p>
+  </section>
+  <section class="card">
+    <h2>Εταιρείες</h2>
+    <div class="bar">
+      <label class="f" style="margin:0">Μήνας <input class="in" id="oMonth" type="month" style="width:auto"></label>
+      <button class="ghost" id="oCount">Μέτρηση ενεργών</button>
+    </div>
+    <p class="tally" id="oTally"></p>
+    <div class="scroll"><table class="stack" id="oTable"></table></div>
+    <p class="hint">«Χρήστες» = εγγεγραμμένοι ενεργοί. «Ενεργοί» = όσοι κατέγραψαν έστω ένα σπίτι τον μήνα: πάνω σε αυτό χρεώνεις. «Κλείδωμα» = κανείς της εταιρείας δεν μπαίνει, αλλά τα δεδομένα μένουν.</p>
+  </section>
+</main>
+
+<main id="admin" hidden>
+  <section class="card">
+    <h2>Απόδοση ομάδας</h2>
+    <div class="bar">
+      <label class="f" style="margin:0">Από <input class="in" id="from" type="date" style="width:auto"></label>
+      <label class="f" style="margin:0">Έως <input class="in" id="to" type="date" style="width:auto"></label>
+      <button class="ghost" id="loadRange">Φόρτωση</button>
+      <button class="ghost" id="csvRange">Εξαγωγή (Excel)</button>
+    </div>
+    <p class="tally" id="aTally"></p>
+    <div class="scroll"><table class="stack" id="perf"></table></div>
+    <p class="hint">Πάτα έναν υπάλληλο για να δεις τα σπίτια του.</p>
+  </section>
+  <section class="card" id="wBox" hidden>
+    <h2 id="wTitle">Σπίτια</h2>
+    <ul class="lst" id="wList"></ul>
+  </section>
+  <section class="card">
+    <h2>Χρήστες</h2>
+    <div class="scroll"><table class="stack" id="users"></table></div>
+  </section>
+  <section class="card">
+    <h2>Διαγραμμένες καταγραφές</h2>
+    <p class="hint" style="margin-top:0">Τίποτα δεν σβήνεται οριστικά. Από εδώ γίνεται επαναφορά (για το διάστημα που φόρτωσες).</p>
+    <ul class="lst" id="trash"></ul>
+  </section>
+</main>
+</div>
+
+<!-- Καρτέλα σπιτιού -->
+<div class="ov" id="ov" role="dialog" aria-modal="true" aria-labelledby="shT">
+  <div class="sh">
+    <h2 id="shT"></h2>
+    <div id="shV"></div>
+    <details id="shEdit"><summary>Διόρθωση διεύθυνσης</summary>
+      <div class="row2"><div><label class="f" for="eSt">Οδός</label><input class="in" id="eSt" maxlength="120"></div><div><label class="f" for="eNo">Αριθμός</label><input class="in" id="eNo" maxlength="20"></div></div>
+      <label class="f" for="eUn">Σπίτι / όροφος</label><input class="in" id="eUn" maxlength="60">
+    </details>
+    <span class="f" id="nextL"></span>
+    <div class="res" id="shRes"></div>
+    <div id="shAgainWrap" hidden><span class="f">Πότε να ξαναπεράσω;</span><div class="chips" id="shAgain"></div></div>
+    <label class="f" for="shN">Σημειώσεις</label>
+    <textarea class="in" id="shN" rows="2" maxlength="1000"></textarea>
+    <p class="msg bad" id="shMsg"></p>
+    <div class="acts">
+      <button class="del" id="shDel">Διαγραφή</button>
+      <button class="ghost" id="shClose" style="min-height:54px">Κλείσιμο</button>
+      <button class="save" id="shSave">Αποθήκευση</button>
+    </div>
+    <button class="save" id="shNext" hidden style="background:#15803d"></button>
+  </div>
+</div>
+
+<script type="module" src="app.js"></script>
+<script>
+// Service worker μόνο όταν τρέχει από web διεύθυνση (στην εφαρμογή κινητού τα αρχεία είναι ήδη μέσα στη συσκευή).
+if ('serviceWorker' in navigator && location.protocol === 'https:' && !window.Capacitor) addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));
+</script>
+</body>
+</html>

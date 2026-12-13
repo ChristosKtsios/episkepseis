@@ -1,0 +1,8 @@
+{
+  "appId": "gr.episkepseis.app",
+  "appName": "Επισκέψεις",
+  "webDir": "public",
+  "backgroundColor": "#2340c8",
+  "ios": { "contentInset": "never" },
+  "android": { "allowMixedContent": false }
+}
